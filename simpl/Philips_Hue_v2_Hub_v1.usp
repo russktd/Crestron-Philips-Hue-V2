@@ -1,0 +1,93 @@
+/*
+Dealer Name:  Koala T Design
+Programmer:  info@koalatdesign.com
+Comments:
+*/
+#CATEGORY "6" // Lighting
+#SYMBOL_NAME "Philips Hue v2 Master Hub v1"
+#DEFAULT_VOLATILE
+#ENABLE_STACK_CHECKING
+#ENABLE_TRACE
+#ENCODING_UTF16
+#USER_SIMPLSHARP_LIBRARY "PhilipsHueAPI-V2"
+
+#HELP_BEGIN
+-----------------------------------------------------------------
+BRIDGE PAIRING PROCESS
+-----------------------------------------------------------------
+This module automatically generates and stores its own API key 
+securely on the 4-Series processor. 
+
+To pair the processor with the Hue Bridge for the first time:
+
+1. Enter the Hue Bridge IP address into the Bridge_IP parameter.
+2. Pulse the [Initialize] digital input to load the IP address.
+3. Press the large circular link button on top of the Hue Bridge.
+4. Within 30 seconds, pulse the [Pair_Bridge] digital input.
+   
+Success: 
+The [Is_Registered] output will drive high, and the API key is 
+permanently saved to /nvram/HueApiKey.txt on the processor. On 
+future reboots, the module will automatically read this file and 
+connect instantly.
+-----------------------------------------------------------------
+#HELP_END
+
+DIGITAL_INPUT _SKIP_,Initialize;
+DIGITAL_INPUT Fetch_All;
+DIGITAL_INPUT Pair_Bridge;
+//STRING_INPUT Bridge_IP[50];
+
+DIGITAL_OUTPUT _SKIP_,Is_Connected;
+DIGITAL_OUTPUT Is_Registered; 
+DIGITAL_OUTPUT Press_Link_Button; 
+STRING_OUTPUT  Status_Message;
+STRING_OUTPUT Pairing_Message;
+
+STRING_PARAMETER	Bridge_IP[32];
+
+#BEGIN_PARAMETER_PROPERTIES Bridge_IP
+	propValidUnits = unitString;
+	propDefaultUnit = unitString; 
+	propDefaultValue = "192.168.0.123"; 
+	propShortDescription = "Hue Bridge IP Address";
+#END_PARAMETER_PROPERTIES
+
+HueBridgeWrapper myHub;
+
+CALLBACK FUNCTION MyPairingStatusHandler(INTEGER registered, INTEGER buttonNotPressed, STRING message)
+{
+    Is_Registered = registered;
+    Press_Link_Button = buttonNotPressed;
+    Pairing_Message = message;
+}
+
+CALLBACK FUNCTION MyStatusHandler(INTEGER isConnected, STRING message)
+{
+    Is_Connected = isConnected;
+    Status_Message = message;
+}
+
+PUSH Pair_Bridge
+{
+    myHub.PairBridge();
+}
+
+PUSH Initialize
+{
+    myHub.Initialize(Bridge_IP); 
+}
+
+
+PUSH Fetch_All
+{
+    myHub.FetchAll();
+}
+
+Function Main()
+{
+    WaitForInitializationComplete();
+	RegisterDelegate(myHub, OnPairingStatus, MyPairingStatusHandler);
+    RegisterDelegate(myHub, OnStatusUpdated, MyStatusHandler);
+}
+    

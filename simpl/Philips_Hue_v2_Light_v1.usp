@@ -1,0 +1,74 @@
+/*
+Dealer Name:  Koala T Design
+Programmer:  info@koalatdesign.com
+Comments:
+*/
+#CATEGORY "6" // Lighting
+
+#SYMBOL_NAME "Philips Hue v2 Light Module v1"
+#DEFAULT_VOLATILE
+#ENABLE_STACK_CHECKING
+#ENABLE_TRACE
+
+#USER_SIMPLSHARP_LIBRARY "PhilipsHueAPI-V2"
+
+#HELP_BEGIN
+-----------------------------------------------------------------
+INDIVIDUAL LIGHT MODULE
+-----------------------------------------------------------------
+This child module controls a single Hue bulb or fixture.
+It requires the Master Hub module to be present and paired.
+
+SETUP:
+1. Enter the exact name of the individual light in the 
+   [Device_Name] parameter (e.g., "Desk Lamp"). 
+   Note: The name must match the Hue App exactly.
+
+OPERATION:
+- [Light_On] / [Light_Off]: Discrete power control.
+- [Light_Toggle]: Flips the current power state.
+- [Light_Is_On]: True feedback from the bridge event stream.
+-----------------------------------------------------------------
+#HELP_END
+
+STRING_PARAMETER Device_Name[50];
+#BEGIN_PARAMETER_PROPERTIES Device_Name
+    propValidUnits = unitString;
+    propShortDescription = "Device Name";
+    #BEGIN_PROP_FULL_DESCRIPTION "Exact name of the individual light bulb/fixture in the Hue App" #END_PROP_FULL_DESCRIPTION
+#END_PARAMETER_PROPERTIES
+
+DIGITAL_INPUT _Skip_, Light_On;
+DIGITAL_INPUT Light_Off;
+DIGITAL_INPUT Light_Toggle;
+
+DIGITAL_OUTPUT _Skip_, Light_Is_On;
+
+HueLightModuleWrapper myLight;
+
+CALLBACK FUNCTION MyPowerUpdateHandler(INTEGER isOn)
+{
+    Light_Is_On = isOn;
+}
+
+PUSH Light_On
+{
+    myLight.SetLightPower(1);
+}
+
+PUSH Light_Off
+{
+    myLight.SetLightPower(0);
+}
+
+PUSH Light_Toggle
+{
+    myLight.ToggleLight();
+}
+
+Function Main()
+{
+    WaitForInitializationComplete();
+    RegisterDelegate(myLight, UpdatePowerData, MyPowerUpdateHandler);
+    myLight.InitializeLight(Device_Name);
+}

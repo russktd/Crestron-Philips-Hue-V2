@@ -1,0 +1,135 @@
+/*
+Dealer Name:  Koala T Design
+Programmer:  info@koalatdesign.com
+Comments:
+*/
+#CATEGORY "6" // Lighting
+#SYMBOL_NAME "Philips Hue v2 Room Module v1"
+#DEFAULT_VOLATILE
+#ENABLE_STACK_CHECKING
+#ENABLE_TRACE
+
+#HELP_BEGIN
+-----------------------------------------------------------------
+ROOM MODULE SETUP & OPERATION
+-----------------------------------------------------------------
+This child module controls a single Room or Zone from the Hue App. 
+It requires the Master Hub module to be present and paired in your 
+program to function.
+
+SETUP:
+1. Enter the exact name of the room or zone in the [Room_Name] 
+   parameter (e.g., "Kitchen" or "Living Room"). 
+   Note: The name must match the Hue App, but is case-insensitive.
+
+OPERATION:
+- [Room_On] / [Room_Off]: Instantly powers the entire room group.
+- [Recall_Scene] 1-20: Pulse these digital inputs to trigger the 
+  scenes automatically populated on the corresponding output pins.
+- [Recall_Scene_By_Name]: Inject a string like "Relax" to trigger 
+  a specific scene, or send "Off" / "On" to toggle the room power.
+
+FEEDBACK:
+- When the Master Hub connects, it automatically fetches all scenes 
+  for this room and outputs their clean names alphabetically on the 
+  [Scene_Name] 1-20 string outputs. Tie these to your UI.
+- [Triggered_Scene_Name] will echo the name of the last recalled 
+  scene, or output "Off" when the room is powered down natively 
+  or via Crestron.
+- [Room_Is_On] provides true power state tracking from the bridge.
+-----------------------------------------------------------------
+#HELP_END
+
+#USER_SIMPLSHARP_LIBRARY "PhilipsHueAPI-V2"
+
+STRING_PARAMETER Room_Name[50];
+#BEGIN_PARAMETER_PROPERTIES Room_Name
+	propValidUnits = unitString;
+	propShortDescription = "Room Name";
+	#BEGIN_PROP_FULL_DESCRIPTION "Verify exact room name from Hue App" #END_PROP_FULL_DESCRIPTION
+#END_PARAMETER_PROPERTIES
+
+DIGITAL_INPUT Room_On;
+DIGITAL_INPUT Room_Off;
+DIGITAL_INPUT Recall_Scene[20];
+STRING_INPUT  Recall_Scene_By_Name[50];
+
+DIGITAL_OUTPUT Room_Is_On;
+STRING_OUTPUT  Triggered_Scene_Name; 
+STRING_OUTPUT  Scene_Name[20];
+
+HueRoomModuleWrapper myRoom;
+
+INTEGER giNumScenes;
+STRING gsSceneNames[20][50]; // Internal memory to cache scene names for reading
+
+CALLBACK FUNCTION MySceneUpdateHandler(INTEGER index, STRING cleanName)
+{
+    IF (index >= 1 && index <= giNumScenes)
+    {
+        gsSceneNames[index] = cleanName; // Store locally in SIMPL+ memory
+        Scene_Name[index] = cleanName;   // Push to the UI output pin
+    }
+}
+
+CALLBACK FUNCTION MyPowerUpdateHandler(INTEGER isOn)
+{
+    Room_Is_On = isOn;
+    
+    // Clear the triggered scene text if the room is turned off natively or via Crestron
+    IF (isOn = 0)
+    {
+        Triggered_Scene_Name = "Off";
+    }
+}
+
+PUSH Room_On  
+{ 
+    myRoom.SetRoomPower(1); 
+    Triggered_Scene_Name = "On";
+}
+
+PUSH Room_Off 
+{ 
+    myRoom.SetRoomPower(0); 
+    // Text will clear automatically when the event stream fires MyPowerUpdateHandler
+}
+
+PUSH Recall_Scene
+{
+    INTEGER index;
+    index = GetLastModifiedArrayIndex();
+    myRoom.RecallScene(index);
+    
+    // Read from the internal SIMPL+ string array instead of the Output pin!
+    Triggered_Scene_Name = gsSceneNames[index];
+}
+
+CHANGE Recall_Scene_By_Name
+{
+    myRoom.RecallSceneByName(Recall_Scene_By_Name);
+    
+    // Echoes the SIO string out to the feedback pin
+    Triggered_Scene_Name = Recall_Scene_By_Name;
+}
+
+Function Main()
+{
+    INTEGER i;
+    WaitForInitializationComplete();
+    
+    giNumScenes = 0;
+    FOR (i = 20 TO 1 STEP -1)
+    {
+        IF (IsSignalDefined(Scene_Name[i]))
+        {
+            giNumScenes = i;
+            BREAK;
+        }
+    }
+    
+    RegisterDelegate(myRoom, UpdateSceneData, MySceneUpdateHandler);
+    RegisterDelegate(myRoom, UpdatePowerData, MyPowerUpdateHandler);
+    
+    myRoom.InitializeRoom(Room_Name);
+}

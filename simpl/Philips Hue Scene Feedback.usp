@@ -1,0 +1,63 @@
+/*
+Dealer Name:  Koala T Design
+Programmer:  info@koalatdesign.com
+Comments:
+*/
+#CATEGORY "6" // Lighting
+
+#SYMBOL_NAME "Philips Hue Scene Feedback v1"
+#DEFINE_CONSTANT Array 50
+#DEFINE_CONSTANT STRING_SIZE 30
+
+#ANALOG_SERIAL_EXPAND InputsWithOutputs
+#DEFAULT_VOLATILE
+#ENABLE_STACK_CHECKING
+
+#HELP_BEGIN
+-----------------------------------------------------------------
+
+   This module will search for matching strings by comparing string list array with string to match.
+	Output index will tell which Array value it is.
+-----------------------------------------------------------------
+
+#HELP_END
+
+STRING_INPUT SearchString$[STRING_SIZE], StringIn$[Array][STRING_SIZE];
+DIGITAL_OUTPUT _SKIP_, Matching_String_Output[Array];
+
+/************************************/
+
+CHANGE SearchString$
+{
+	INTEGER N;
+	
+	FOR(N = 1 to ARRAY)
+	{
+		IF(StringIn$[N] = SearchString$)
+		{
+  			Matching_String_Output[N] = 1;
+		}
+		ELSE
+		{
+            Matching_String_Output[N] = 0;
+		}
+    }
+}
+   
+
+
+
+
+
+/************************************/
+Function Main()
+{
+	INTEGER N; // Loop counter
+
+	// Initialize all digital outputs to low to ensure a clean state on module startup
+	FOR(N = 1 TO ARRAY)
+	{
+		Matching_String_Output[N] = 0;
+	}
+}
+
