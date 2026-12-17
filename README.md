@@ -14,7 +14,7 @@ Two-way local HTTPS control and real-time feedback module for Philips Hue Bridge
 - `docs/` — Module signal/parameter reference and setup instructions.
 
 ## Installation
-1. Download the archive from the `simpl/` directory (or the [**Releases**](../../releases) tab).
+1. Download the archive from the [**Releases**](../../releases) tab).
 2. Extract the `.clz` and `.usp` files into your SIMPL Windows project directory (or your `Usrsplus` folder).
 3. Add the Core Bridge module to your 4-Series program, enter the Hue Bridge IP address, press the physical link button on the Hue Bridge, and pulse `Pair` to generate your application key.
 4. Link child Room, Zone, Light, and Scene modules using the matching Bridge ID, and refer to `docs/` or F1 help (`#HELP_BEGIN`) for full signal details.
